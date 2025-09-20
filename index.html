@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Interactive SIH Platform Workflow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #fdfcfb;
+        color: #333;
+      }
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap");
+      .lane-button.active {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      }
+      .flow-node {
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+        border-width: 2px;
+        position: relative;
+      }
+      .flow-node:hover {
+        transform: scale(1.03);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+      }
+      .flow-arrow {
+        font-size: 2rem;
+        color: #9ca3af;
+        line-height: 1;
+      }
+      .modal-overlay {
+        transition: opacity 0.3s ease;
+      }
+      .modal-content {
+        transition: transform 0.3s ease;
+      }
+      .lane-color-innovator {
+        background-color: #e0f2fe;
+        border-color: #38bdf8;
+      }
+      .lane-color-platform {
+        background-color: #f3f4f6;
+        border-color: #9ca3af;
+      }
+      .lane-color-experts {
+        background-color: #fef3c7;
+        border-color: #facc15;
+      }
+      .lane-color-funders {
+        background-color: #dcfce7;
+        border-color: #4ade80;
+      }
+      .lane-color-blockchain {
+        background-color: #e9d5ff;
+        border-color: #a855f7;
+      }
+
+      .lane-button-innovator.active {
+        background-color: #38bdf8;
+        color: white;
+      }
+      .lane-button-platform.active {
+        background-color: #9ca3af;
+        color: white;
+      }
+      .lane-button-experts.active {
+        background-color: #facc15;
+        color: white;
+      }
+      .lane-button-funders.active {
+        background-color: #4ade80;
+        color: white;
+      }
+      .lane-button-blockchain.active {
+        background-color: #a855f7;
+        color: white;
+      }
+    </style>
+  </head>
+  <body class="antialiased">
+    <div id="app" class="container mx-auto p-4 md:p-8">
+      <header class="text-center mb-8">
+        <h1 class="text-4xl md:text-5xl font-bold text-gray-800">
+          SIH Platform Workflow
+        </h1>
+        <p class="mt-2 text-lg text-gray-600 max-w-3xl mx-auto">
+          Select a role to see their journey, and click on any step for more
+          details.
+        </p>
+      </header>
+
+      <nav
+        id="lane-selector"
+        class="flex flex-wrap justify-center gap-2 md:gap-4 mb-10"
+      ></nav>
+
+      <main id="workflow-display" class="w-full overflow-x-auto p-4">
+        <div id="workflow-lane" class="flex flex-col items-center gap-4"></div>
+      </main>
+    </div>
+
+    <div
+      id="modal"
+      class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50"
+    >
+      <div
+        class="modal-content bg-white rounded-lg shadow-2xl w-full max-w-2xl max-h-[80vh] overflow-y-auto transform scale-95"
+      >
+        <div class="p-6">
+          <div class="flex justify-between items-start mb-4">
+            <h2 id="modal-title" class="text-2xl font-bold text-gray-800"></h2>
+            <button
+              id="modal-close"
+              class="text-gray-500 hover:text-gray-800 text-3xl"
+            >
+              &times;
+            </button>
+          </div>
+          <div id="modal-body" class="text-gray-700 space-y-3 prose"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const workflowData = {
+        innovator: {
+          name: "Innovator",
+          colorClass: "innovator",
+          steps: [
+            {
+              id: "A1",
+              title: "Start",
+              type: "start-end",
+              description:
+                "The journey begins for a visitor who wishes to participate on the platform.",
+            },
+            {
+              id: "A2",
+              title: "Registration & Profile",
+              type: "process",
+              description:
+                'User selects the "Innovator" role. They register using email/phone and complete KYC verification. Data captured includes name, organization, contact details, optional wallet address, and areas of interest.',
+            },
+            {
+              id: "A3",
+              title: "Idea Submission",
+              type: "input",
+              description:
+                "The innovator fills out a detailed form including: Title, Summary, Problem, Technical Details, Attachments (PDFs, videos, CAD files), Proposed Impact (e.g., CO2 saved), Estimated Budget, and Timeline. They must also choose a confidentiality level: Private or Public.",
+            },
+            {
+              id: "A4",
+              title: "Review IP/Patent Check Results",
+              type: "process",
+              description:
+                "The platform provides a report of similar existing patents or papers. The innovator reviews this to assess novelty and potential conflicts before proceeding.",
+            },
+            {
+              id: "A6",
+              title: "Decide: Continue or Collaborate",
+              type: "decision",
+              description:
+                "Based on the AI similarity check and patent results, the innovator decides whether to publish their idea, merge it with a similar existing project, or keep it private for further refinement.",
+            },
+            {
+              id: "A9",
+              title: "Engage with Funder",
+              type: "process",
+              description:
+                "Once a funder shows interest, the innovator engages in discussions to align on project goals, scope, and expectations. This may involve answering questions and providing further clarification.",
+            },
+            {
+              id: "A10",
+              title: "Agree on Milestones & Terms",
+              type: "document",
+              description:
+                "The innovator and funder collaboratively define clear, verifiable milestones. This includes descriptions, acceptance criteria, funding amounts per milestone, and a timeline. This agreement forms the basis of the smart contract.",
+            },
+            {
+              id: "A11",
+              title: "Development Phase",
+              type: "process",
+              description:
+                "The innovator works on the project according to the agreed milestones. This is an iterative loop of development, progress tracking, and preparing for verification.",
+            },
+            {
+              id: "A12",
+              title: "Submit Milestone for Verification",
+              type: "input",
+              description:
+                "Upon completing a milestone, the innovator submits a request for verification. This includes uploading all required deliverables, such as progress reports, demo videos, test results, or source code repositories.",
+            },
+            {
+              id: "A13",
+              title: "Final Delivery & Handover",
+              type: "process",
+              description:
+                "After the final milestone is approved, the innovator delivers the final product. This could involve pilot tests, commercialization activities, licensing agreements, or an open-source release.",
+            },
+            {
+              id: "A14",
+              title: "Project Closure",
+              type: "start-end",
+              description:
+                "The innovator provides final feedback and impact data. The project is officially closed, concluding their active development journey on the platform for this idea.",
+            },
+          ],
+        },
+        platform: {
+          name: "Platform",
+          colorClass: "platform",
+          steps: [
+            {
+              id: "B1",
+              title: "Idea Saved to Database",
+              type: "database",
+              description:
+                "The submitted idea form and its files are saved. Heavy assets are stored off-chain (e.g., S3/IPFS), and a content-addressed hash is stored on the blockchain for immutability.",
+            },
+            {
+              id: "B2",
+              title: "Automated Patent Check",
+              type: "external",
+              description:
+                "If requested, the platform API calls an external patent database to run an automated similarity check against the idea's text and concepts.",
+            },
+            {
+              id: "B4",
+              title: "Publish Idea (Under Review)",
+              type: "process",
+              description:
+                'If the innovator chooses to proceed, the idea is listed publicly in the discovery feed but is clearly marked with an "Under Review" status until it passes the evaluation stage.',
+            },
+            {
+              id: "B5",
+              title: "Open Community Voting",
+              type: "process",
+              description:
+                "The idea is presented to the community for voting and feedback. The platform employs rate-limiting and identity checks (potentially on-chain) to prevent spam and ensure fair voting.",
+            },
+            {
+              id: "B7",
+              title: "Aggregate Fundability Score",
+              type: "process",
+              description:
+                'The platform algorithm calculates a "Fundability Index" by combining the community voting score, the expert review scorecard, and the AI similarity/novelty score.',
+            },
+            {
+              id: "B8",
+              title: "Decision: Fundable?",
+              type: "decision",
+              description:
+                'The calculated Fundability Index is compared against a predefined threshold. If it meets or exceeds the threshold, it\'s marked as "Fundable." Otherwise, it\'s marked as "Needs Improvement."',
+            },
+            {
+              id: "C5",
+              title: "List in Funding Marketplace",
+              type: "process",
+              description:
+                "Fundable ideas are published to the main Funding Marketplace. The platform's AI matchmaking engine tags the idea and recommends it to relevant funders based on their interests.",
+            },
+            {
+              id: "B9",
+              title: "Handle Escrow / Fund Locking",
+              type: "external",
+              description:
+                "When a funder commits, the platform facilitates locking the funds. This is done via a payment gateway for fiat currency into an escrow account, or directly into a milestone-based smart contract for cryptocurrency.",
+            },
+            {
+              id: "B11",
+              title: "Generate Impact Reports",
+              type: "document",
+              description:
+                "At project closure, the platform generates final reports detailing the project's impact metrics (e.g., CO2 saved, cost reductions), success stories, and analytics for public dissemination.",
+            },
+            {
+              id: "B12",
+              title: "Archive Project",
+              type: "database",
+              description:
+                'The project is moved to a "Completed" state. All records, including on-chain transaction logs and off-chain artifacts, are securely archived. Public-facing case studies may be created from this data.',
+            },
+          ],
+        },
+        experts: {
+          name: "Experts / Moderators",
+          colorClass: "experts",
+          steps: [
+            {
+              id: "C1",
+              title: "Assign to Expert Panel",
+              type: "process",
+              description:
+                "The platform assigns the new idea to a panel of experts or on-demand reviewers with relevant domain knowledge for a thorough due diligence process.",
+            },
+            {
+              id: "C2",
+              title: "Conduct Review & Due Diligence",
+              type: "process",
+              description:
+                "Experts assess the idea based on a predefined rubric, scoring it on criteria such as technical feasibility, novelty, potential impact, cost-effectiveness, and scalability.",
+            },
+            {
+              id: "C3",
+              title: "Generate Expert Scorecard",
+              type: "document",
+              description:
+                "Each expert submits their evaluation, which is compiled into a standardized scorecard containing numeric scores and qualitative notes. This scorecard is a key input for the fundability decision.",
+            },
+            {
+              id: "C4",
+              title: "Final Approval for Listing",
+              type: "decision",
+              description:
+                'Even if the aggregated score is high, an expert moderator gives a final "go/no-go" approval before the idea is officially listed in the marketplace, serving as a final quality gate.',
+            },
+            {
+              id: "C6",
+              title: "Verify Milestone Submission",
+              type: "process",
+              description:
+                "Experts review the innovator's submitted work for a milestone. They check it against the agreed-upon acceptance criteria to validate completion. This can be done with auto-tests, funder approval, or expert manual checks.",
+            },
+            {
+              id: "C7",
+              title: "Decision: Milestone Accepted?",
+              type: "decision",
+              description:
+                "The verifier decides if the milestone is accepted. If yes, funds are released. If no, feedback is provided. If there is a disagreement, a formal dispute resolution process is initiated.",
+            },
+          ],
+        },
+        funders: {
+          name: "Funder",
+          colorClass: "funders",
+          steps: [
+            {
+              id: "D2",
+              title: "Discover Ideas",
+              type: "process",
+              description:
+                "Funders can search and filter ideas in the marketplace by domain, impact area, or other tags. They also receive personalized suggestions from the platform's AI matchmaking engine.",
+            },
+            {
+              id: "D3",
+              title: "Commit Funds",
+              type: "process",
+              description:
+                "A funder chooses a project and a funding model (e.g., grant, equity, pilot project). They then formally commit the funds, which are transferred to a secure escrow or smart contract.",
+            },
+            {
+              id: "D4",
+              title: "Manual Milestone Approval",
+              type: "process",
+              description:
+                "In some agreements, the funder may be the designated verifier for milestones. In this step, they personally review the innovator's submission and provide their approval.",
+            },
+          ],
+        },
+        blockchain: {
+          name: "Blockchain / Payments",
+          colorClass: "blockchain",
+          steps: [
+            {
+              id: "E1",
+              title: "Deploy Milestone Smart Contract",
+              type: "process",
+              description:
+                "A smart contract is created and deployed on the selected blockchain. It contains the locked funds, the defined milestones, release conditions, and arbitration clauses.",
+            },
+            {
+              id: "E2",
+              title: "Release Milestone Funds",
+              type: "process",
+              description:
+                "Upon receiving a valid approval signal (from an expert, funder, or automated test), the smart contract automatically executes the transaction to release the next tranche of funds to the innovator's wallet.",
+            },
+            {
+              id: "E3",
+              title: "Release Final Payment",
+              type: "process",
+              description:
+                "After the final milestone is successfully verified, the smart contract releases the last remaining payment to the innovator, completing the financial terms of the agreement.",
+            },
+          ],
+        },
+        ai: {
+          name: "AI Agent",
+          colorClass: "ai",
+          steps: [
+            {
+              id: "F1",
+              title: "Patent & Similarity Check",
+              type: "external",
+              description:
+                "AI scans patent DB + internal projects to find duplicates and calculate novelty score.",
+            },
+            {
+              id: "F2",
+              title: "Duplicate Detection",
+              type: "decision",
+              description:
+                "If overlaps found, AI suggests merge or collaboration before publishing.",
+            },
+            {
+              id: "F3",
+              title: "Fundability Index",
+              type: "process",
+              description:
+                "AI aggregates community votes, expert scores, and novelty check into a single Fundability Index.",
+            },
+            {
+              id: "F4",
+              title: "Matchmaking Engine",
+              type: "process",
+              description:
+                "AI recommends the idea to relevant funders based on interests, funding history, and domain tags.",
+            },
+            {
+              id: "F5",
+              title: "Fraud & Spam Detection",
+              type: "process",
+              description:
+                "AI monitors voting patterns, identity signals, and funding activity to flag anomalies or spam.",
+            },
+          ],
+        },
+      };
+
+      const laneSelector = document.getElementById("lane-selector");
+      const workflowLane = document.getElementById("workflow-lane");
+      const modal = document.getElementById("modal");
+      const modalTitle = document.getElementById("modal-title");
+      const modalBody = document.getElementById("modal-body");
+      const modalClose = document.getElementById("modal-close");
+
+      let activeLane = "innovator";
+
+      function renderNode(step, laneClass) {
+        const node = document.createElement("div");
+        node.className = `flow-node w-64 md:w-72 p-4 rounded-lg shadow-md text-center lane-color-${laneClass}`;
+
+        let icon = "";
+        switch (step.type) {
+          case "start-end":
+            node.classList.add("rounded-full");
+            icon = "🏁";
+            break;
+          case "process":
+            icon = "⚙️";
+            break;
+          case "decision":
+            node.style.transform = "rotate(45deg)";
+            node.classList.remove("w-64", "md:w-72");
+            node.classList.add(
+              "w-48",
+              "h-48",
+              "flex",
+              "items-center",
+              "justify-center"
+            );
+            icon = "🤔";
+            break;
+          case "input":
+            icon = "📥";
+            break;
+          case "database":
+            icon = "💾";
+            break;
+          case "document":
+            icon = "📄";
+            break;
+          case "external":
+            icon = "☁️";
+            break;
+        }
+
+        const content = document.createElement("div");
+        if (step.type === "decision") {
+          content.style.transform = "rotate(-45deg)";
+        }
+        content.innerHTML = `<span class="text-2xl">${icon}</span><p class="font-semibold mt-2">${step.title}</p>`;
+        node.appendChild(content);
+
+        node.addEventListener("click", () => showModal(step));
+        return node;
+      }
+
+      function renderArrow() {
+        const arrow = document.createElement("div");
+        arrow.className = "flow-arrow";
+        arrow.textContent = "↓";
+        return arrow;
+      }
+
+      function renderWorkflow(laneKey) {
+        activeLane = laneKey;
+        const laneData = workflowData[laneKey];
+        workflowLane.innerHTML = "";
+
+        laneData.steps.forEach((step, index) => {
+          const node = renderNode(step, laneData.colorClass);
+          workflowLane.appendChild(node);
+          if (index < laneData.steps.length - 1) {
+            workflowLane.appendChild(renderArrow());
+          }
+        });
+
+        updateActiveButton();
+      }
+
+      function showModal(step) {
+        modalTitle.textContent = step.title;
+        modalBody.innerHTML = `<p>${step.description}</p>`;
+        modal.classList.remove("hidden");
+        setTimeout(() => {
+          modal.classList.remove("opacity-0");
+          modal.querySelector(".modal-content").classList.remove("scale-95");
+        }, 10);
+      }
+
+      function hideModal() {
+        modal.classList.add("opacity-0");
+        modal.querySelector(".modal-content").classList.add("scale-95");
+        setTimeout(() => {
+          modal.classList.add("hidden");
+        }, 300);
+      }
+
+      function updateActiveButton() {
+        document.querySelectorAll(".lane-button").forEach((btn) => {
+          if (btn.dataset.lane === activeLane) {
+            btn.classList.add("active");
+          } else {
+            btn.classList.remove("active");
+          }
+        });
+      }
+
+      function initialize() {
+        Object.keys(workflowData).forEach((key) => {
+          const lane = workflowData[key];
+          const button = document.createElement("button");
+          button.dataset.lane = key;
+          button.textContent = lane.name;
+          button.className = `lane-button lane-button-${lane.colorClass} px-4 py-2 md:px-6 md:py-3 font-semibold rounded-full shadow-sm border-2 border-transparent transition-all duration-300`;
+          button.addEventListener("click", () => renderWorkflow(key));
+          laneSelector.appendChild(button);
+        });
+
+        renderWorkflow(activeLane);
+
+        modalClose.addEventListener("click", hideModal);
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) {
+            hideModal();
+          }
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            hideModal();
+          }
+        });
+      }
+
+      initialize();
+    </script>
+  </body>
+</html>
